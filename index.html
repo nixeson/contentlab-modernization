@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ContentLab — бронирование съемочных залов</title>
+  <style>
+    :root {
+      --bg: #0a0a0c; --surface: #121216; --border: rgba(255,255,255,.07);
+      --text: #f0f0f5; --text-muted: #86868b; --accent: #e63946; --radius: 24px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    
+    body {
+      margin: 0 !important; font-family: 'Inter', -apple-system, sans-serif !important;
+      background: var(--bg) !important; color: var(--text) !important;
+      line-height: 1.6 !important; color-scheme: dark;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    .site-header {
+      position: fixed; top: 1.5rem; left: 50%; transform: translateX(-50%);
+      width: min(1200px, 92vw); z-index: 100; display: flex; align-items: center;
+      justify-content: space-between; padding: .8rem 1.5rem;
+      background: rgba(18,18,22,.7) !important; backdrop-filter: blur(20px);
+      border: 1px solid var(--border) !important; border-radius: 999px !important;
+      box-shadow: 0 10px 40px -10px rgba(0,0,0,.8);
+    }
+    .logo {
+      font-weight: 900; font-size: 1.2rem; letter-spacing: -1px; text-transform: uppercase;
+      background: linear-gradient(135deg, var(--accent), #7c5cff);
+      -webkit-background-clip: text; background-clip: text; color: transparent !important;
+    }
+    .site-header nav { display: flex; gap: 1.5rem; align-items: center; }
+    .site-header nav a { font-size: .85rem; font-weight: 500; color: var(--text-muted) !important; transition: color .2s; }
+    .site-header nav a:hover { color: var(--text) !important; }
+    .site-header nav a#loginLink {
+      padding: .5rem 1.2rem; background: var(--accent) !important; color: #fff !important;
+      border-radius: 999px !important; font-weight: 600;
+    }
+
+    .hero { display: grid; grid-template-columns: 1fr 1.2fr; gap: 4rem; align-items: center; padding: 10rem 5vw 4rem; max-width: 1400px; margin: 0 auto; }
+    .hero-text h1 {
+      font-size: clamp(3rem, 6vw, 5rem); font-weight: 900; line-height: .95; letter-spacing: -3px; margin: 0 0 1.5rem;
+      background: linear-gradient(to bottom right, #fff 40%, #666); -webkit-background-clip: text; background-clip: text; color: transparent !important;
+    }
+    .hero-text p { font-size: 1.1rem; color: var(--text-muted) !important; max-width: 400px; margin: 0 0 2rem; }
+
+    .slider { position: relative; height: 600px; border-radius: var(--radius) !important; overflow: hidden; box-shadow: 0 30px 60px -15px rgba(0,0,0,.9); border: 1px solid var(--border) !important; background: #000 !important; }
+    .slides { display: flex; height: 100%; transition: transform .7s cubic-bezier(.77,0,.18,1); }
+    .slide { flex: 0 0 100%; height: 100%; background-size: cover; background-position: center; display: flex; flex-direction: column; justify-content: flex-end; padding: 3rem; position: relative; }
+    .slide::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(10,10,12,.95) 0%, rgba(10,10,12,.2) 100%); z-index: 0; pointer-events: none; }
+    .slide > * { position: relative; z-index: 2; }
+    .slide h2 { font-size: 2rem; font-weight: 800; margin: 0 0 .5rem; letter-spacing: -1px; color: #fff !important; }
+    .slide p { color: #ccc !important; margin: 0 0 1.5rem; font-size: 1rem; }
+    
+    .slide-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; align-self: flex-start; position: relative; z-index: 999; pointer-events: auto; }
+    .btn-slide { 
+      display: inline-flex !important; align-items: center !important; justify-content: center !important; 
+      padding: 0.9rem 2rem !important; border-radius: 999px !important; font-weight: 700 !important; 
+      font-size: 0.9rem !important; font-family: inherit !important; cursor: pointer !important; 
+      transition: all 0.2s !important; text-decoration: none !important; border: none !important;
+      pointer-events: auto !important;
+    }
+    .btn-slide-primary { background: #e63946 !important; color: #ffffff !important; }
+    .btn-slide-primary:hover { background: #ff4d5e !important; transform: translateY(-2px) !important; }
+    .btn-slide-outline { background: transparent !important; color: #ffffff !important; border: 1px solid rgba(255,255,255,0.3) !important; }
+    .btn-slide-outline:hover { background: rgba(255,255,255,0.1) !important; border-color: #ffffff !important; }
+
+    .slider-prev, .slider-next { position: absolute; bottom: 2rem; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.1); border: none; color: #fff; cursor: pointer; display: grid; place-items: center; transition: background .2s; z-index: 20; }
+    .slider-prev { right: 4.5rem; } .slider-next { right: 2rem; }
+    .slider-prev:hover, .slider-next:hover { background: var(--accent); }
+    .slider-dots { position: absolute; top: 2rem; left: 2rem; display: flex; gap: .5rem; z-index: 20; height: 3px; pointer-events: none; }
+    .slider-dots button { width: 40px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.2); border: none; cursor: pointer; transition: background .2s; pointer-events: auto; }
+    .slider-dots button.active { background: var(--accent); }
+
+    .benefits { padding: 6rem 5vw; max-width: 1400px; margin: 0 auto; }
+    .benefits h2 { font-size: 2.5rem; font-weight: 900; letter-spacing: -1px; margin: 0 0 3rem; text-align: center; color: var(--text) !important; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+    .card { background: var(--surface) !important; padding: 2.5rem; border-radius: var(--radius) !important; border: 1px solid var(--border) !important; transition: transform .3s, border-color .3s; }
+    .card:hover { transform: translateY(-5px); border-color: var(--accent) !important; }
+    .card h3 { font-size: 1.3rem; margin: 0 0 1rem; font-weight: 700; color: var(--text) !important; }
+    .card p { color: var(--text-muted) !important; font-size: .95rem; margin: 0; }
+
+    dialog.modal { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: 2rem; width: min(500px, 90vw); }
+    dialog.modal::backdrop { background: rgba(0,0,0,.8); backdrop-filter: blur(4px); }
+    dialog.modal h2 { margin-top: 0; font-size: 1.8rem; }
+    dialog.modal p { color: var(--text-muted); margin: .5rem 0; }
+    dialog.modal b { color: var(--text); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 1rem; margin-top: 2rem; }
+    
+    .btn { display: inline-flex; align-items: center; justify-content: center; padding: .8rem 1.5rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; font-weight: 600; transition: .2s; font-family: inherit; font-size: .9rem;}
+    .btn:hover { background: rgba(255,255,255,.1); }
+    .btn-primary { background: var(--accent); color: #fff; border: none; }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-2px); }
+
+    footer { padding: 3rem 5vw; text-align: center; color: var(--text-muted) !important; font-size: .85rem; border-top: 1px solid var(--border) !important; }
+    footer a { color: var(--text-muted) !important; text-decoration: underline !important; text-underline-offset: 3px; }
+    
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding-top: 8rem; } .slider { height: 400px; }
+      .grid-3 { grid-template-columns: 1fr; } .site-header { top: .5rem; padding: .6rem 1rem; width: 95vw; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a href="index.html" class="logo">ContentLab</a>
+    <nav>
+      <a href="#halls">Залы</a>
+      <a href="#reviews">Отзывы</a>
+      <a href="#benefits">О студии</a>
+      <a href="login.html" id="loginLink">Личный кабинет</a>
+    </nav>
+  </header>
+
+  <section class="hero" id="halls">
+    <div class="hero-text">
+      <h1>Свет. Камера.<br>Твой кадр.</h1>
+      <p>Профессиональные съемочные залы в центре города. Бронирование за 1 минуту. Свет и оборудование уже включены в стоимость.</p>
+    </div>
+    <div class="slider">
+      <div class="slides" id="slides"></div>
+      <div class="slider-dots" id="dots"></div>
+      <button class="slider-prev" aria-label="Назад">‹</button>
+      <button class="slider-next" aria-label="Вперед">›</button>
+    </div>
+  </section>
+
+  <section id="benefits" class="benefits">
+    <h2>Почему ContentLab</h2>
+    <div class="grid-3">
+      <div class="card"><h3>Профессиональный свет</h3><p>Циклорама, RGB-системы и дым-машины — всё готово к съёмке.</p></div>
+      <div class="card"><h3>Бронирование за минуту</h3><p>Заявка оформляется в пару кликов, подтверждение — в течение часа.</p></div>
+      <div class="card"><h3>Гибкая оплата</h3><p>Очно при посещении или переводом по СБП.</p></div>
+    </div>
+  </section>
+
+  <section id="reviews" class="benefits">
+    <h2>Отзывы клиентов</h2>
+    <div id="reviewsList" class="grid-3"></div>
+  </section>
+
+  <footer>
+    <p>© ContentLab, 2024. Работаем ежедневно с 09:00 до 22:00.</p>
+    <p><a href="privacy.html">Политика обработки ПДн</a> · <a href="consent.html">Согласие на обработку ПДн</a></p>
+  </footer>
+
+  <dialog id="hallModal" class="modal">
+    <h2 id="modalHallName"></h2>
+    <p id="modalHallDesc"></p>
+    <p><b>Площадь:</b> <span id="modalHallArea"></span></p>
+    <p><b>Высота:</b> <span id="modalHallHeight"></span></p>
+    <p><b>Оборудование:</b> <span id="modalHallEquip"></span></p>
+    <p><b>Правила:</b> <span id="modalHallRules"></span></p>
+    <p style="font-size:1.2rem; margin-top:1rem;"><b>Цена:</b> <span id="modalHallPrice" style="color:var(--accent);"></span> ₽/час</p>
+    <div class="modal-actions">
+      <button class="btn" onclick="document.getElementById('hallModal').close()">Закрыть</button>
+      <a href="#" id="modalBookBtn" class="btn btn-primary">Забронировать</a>
+    </div>
+  </dialog>
+
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    let halls = [];
+    let idx = 0;
+
+    window.escapeHTML = window.escapeHTML || function(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    };
+
+    window.openHallModal = function(hallId) {
+      const hall = halls.find(h => h.id == hallId);
+      if (!hall) return;
+      
+      document.getElementById('modalHallName').textContent = hall.name || '';
+      document.getElementById('modalHallDesc').textContent = hall.description || '';
+      document.getElementById('modalHallArea').textContent = hall.area || '—';
+      document.getElementById('modalHallHeight').textContent = hall.height || '—';
+      document.getElementById('modalHallEquip').textContent = hall.equipment || '—';
+      document.getElementById('modalHallRules').textContent = hall.rules || '—';
+      document.getElementById('modalHallPrice').textContent = hall.base_price || 0;
+      document.getElementById('modalBookBtn').href = `booking.html?hall=${hall.id}`;
+      
+      document.getElementById('hallModal').showModal();
+    };
+
+    async function init() {
+      try {
+        halls = await API.get('/halls');
+        const slidesBox = document.getElementById('slides');
+        const dotsBox = document.getElementById('dots');
+        
+        slidesBox.innerHTML = halls.map(h => `
+          <div class="slide" style="background-image:url('${h.image || 'images/photo_2026-12-04_08-51-14.jpg'}')">
+            <h2>${escapeHTML(h.name)}</h2>
+            <p>${h.base_price} ₽ / час · ${escapeHTML(h.description || '')}</p>
+            <div class="slide-buttons">
+              <a href="booking.html?hall=${h.id}" class="btn-slide btn-slide-primary">Забронировать</a>
+              <button onclick="openHallModal('${h.id}')" class="btn-slide btn-slide-outline">Подробнее</button>
+            </div>
+          </div>
+        `).join('');
+
+        dotsBox.innerHTML = '';
+        for (let i = 0; i < halls.length; i++) {
+          const b = document.createElement('button');
+          b.onclick = () => go(i);
+          dotsBox.appendChild(b);
+        }
+        go(0);
+        
+        document.querySelector('.slider-prev').onclick = () => go(idx - 1);
+        document.querySelector('.slider-next').onclick = () => go(idx + 1);
+        setInterval(() => go(idx + 1), 6000);
+
+        const reviews = await API.get('/reviews/approved');
+        const reviewsBox = document.getElementById('reviewsList');
+        if (reviews.length > 0) {
+          reviewsBox.innerHTML = reviews.map(r => `
+            <article class="card">
+              <h3>${escapeHTML(r.hall_name || 'Зал')}</h3>
+              <p style="color:#f1c40f; font-size:1.2rem; margin-bottom:.5rem;">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</p>
+              <p>${escapeHTML(r.comment || '')}</p>
+              <small style="color:var(--text-muted); margin-top:1rem; display:block;">— ${escapeHTML(r.user_name || 'Клиент')}</small>
+            </article>
+          `).join('');
+        } else {
+          reviewsBox.innerHTML = '<p style="color:var(--text-muted);">Пока нет отзывов.</p>';
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function go(i) {
+      const slidesBox = document.getElementById('slides');
+      const dotsBox = document.getElementById('dots');
+      const total = slidesBox.children.length;
+      if (total === 0) return;
+      idx = (i + total) % total;
+      slidesBox.style.transform = `translateX(-${idx * 100}%)`;
+      [...dotsBox.children].forEach((d, k) => d.classList.toggle('active', k === idx));
+    }
+
+    init();
+  </script>
+</body>
+</html>

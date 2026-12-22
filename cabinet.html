@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Личный кабинет — ContentLab</title>
+  <style>
+    :root {
+      --bg: #0a0a0c; --surface: #121216; --border: rgba(255,255,255,.07);
+      --text: #f0f0f5; --text-muted: #86868b;
+      --accent: #e63946; --accent-hover: #ff4d5e; --radius: 20px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: 'Inter', sans-serif;
+      background: var(--bg); color: var(--text);
+      display: flex; min-height: 100vh; color-scheme: dark;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    .sidebar {
+      width: 260px; padding: 2.5rem 1.5rem;
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      position: sticky; top: 0; height: 100vh;
+    }
+    .logo {
+      font-weight: 900; font-size: 1.3rem; letter-spacing: -1px; text-transform: uppercase;
+      background: linear-gradient(135deg, var(--accent), #7c5cff);
+      -webkit-background-clip: text; background-clip: text; color: transparent !important;
+      margin-bottom: 3rem; display: block;
+    }
+    .sidebar nav { display: flex; flex-direction: column; gap: .5rem; }
+    .sidebar nav button, .sidebar nav a {
+      padding: .8rem 1rem; border-radius: 12px; background: transparent; border: none;
+      color: var(--text-muted); font-weight: 500; font-size: 1rem; font-family: inherit;
+      text-align: left; cursor: pointer; transition: background .2s, color .2s;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .sidebar nav button:hover, .sidebar nav a:hover { background: var(--surface); color: var(--text); }
+    .sidebar nav button.active { background: var(--accent); color: #fff; }
+    
+    .main-content { flex: 1; padding: 3rem 4rem; }
+    h1#hello {
+      font-size: 2.5rem; font-weight: 900; letter-spacing: -1px; margin: 0 0 2.5rem;
+    }
+    
+    .btn {
+      display: inline-block; padding: .8rem 1.5rem; background: var(--surface); color: var(--text);
+      font-weight: 600; border-radius: 999px; border: 1px solid var(--border);
+      cursor: pointer; font-size: .9rem; transition: all .2s; font-family: inherit;
+    }
+    .btn:hover { background: rgba(255,255,255,.1); }
+    .btn-primary { background: var(--accent); color: #fff; border: none; }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-2px); }
+    .btn-sm { padding: .5rem 1rem; font-size: .85rem; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 2rem; display: flex; flex-direction: column; gap: .5rem;
+    }
+    .card h3 { margin: 0; font-size: 1.3rem; font-weight: 700; }
+    .card p { margin: 0; color: var(--text-muted); font-size: .9rem; }
+    
+    .status {
+      display: inline-block; padding: .3rem .8rem; border-radius: 999px;
+      font-size: .75rem; font-weight: 700; margin-top: .5rem; align-self: flex-start;
+    }
+    .status-new { background: rgba(255,92,138,.15); color: #ff5c8a; }
+    .status-ok { background: rgba(46,204,113,.15); color: #5fe39b; }
+    .status-done { background: rgba(154,160,170,.15); color: #c3c8d0; }
+    .status-cancel { background: rgba(255,92,138,.15); color: #ff8fb0; }
+
+    .review-box {
+      margin-top: 1rem; padding: 1rem; background: var(--bg); border-radius: 12px;
+      font-size: .85rem; color: var(--text-muted); border: 1px solid var(--border);
+    }
+    .review-box b { color: var(--text); }
+
+    .profile-form { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 2.5rem; max-width: 500px; }
+    .profile-form label { display: block; margin-bottom: 1.5rem; font-size: .85rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+    .profile-form input { width: 100%; margin-top: .6rem; padding: 1rem; background: #000; border: 1px solid var(--border); color: #fff; border-radius: 12px; font-family: inherit; font-size: 1rem; }
+    .profile-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(230,57,70,.3); }
+    .profile-form input:read-only { opacity: 0.5; cursor: not-allowed; }
+
+    dialog.modal {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 2rem; width: min(460px, 90vw);
+    }
+    dialog.modal::backdrop { background: rgba(0,0,0,.8); backdrop-filter: blur(4px); }
+    dialog.modal h2 { margin-top: 0; }
+    dialog.modal select, dialog.modal textarea, dialog.modal input {
+      width: 100%; padding: .8rem; margin-top: .4rem; background: #000; border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; font-family: inherit;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem; }
+
+    /* Колокольчик */
+    .notif-bell {
+      position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 50%; width: 48px; height: 48px;
+      display: grid; place-items: center; cursor: pointer;
+      font-size: 1.3rem; transition: background .2s;
+    }
+    .notif-bell:hover { background: rgba(255,255,255,.08); }
+    .notif-badge {
+      position: absolute; top: -4px; right: -4px;
+      background: var(--accent); color: #fff;
+      border-radius: 999px; padding: 2px 7px; font-size: 11px; font-weight: 700;
+      display: none;
+    }
+    .notif-dropdown {
+      position: fixed; top: 5rem; right: 1.5rem; z-index: 99;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; width: 340px; max-height: 420px; overflow-y: auto;
+      padding: 1rem; box-shadow: 0 20px 50px rgba(0,0,0,.7);
+      display: none;
+    }
+    .notif-item {
+      padding: .8rem 0; border-bottom: 1px solid var(--border);
+      font-size: .88rem; color: var(--text);
+    }
+    .notif-item:last-child { border-bottom: none; }
+    .notif-item small { display: block; color: var(--text-muted); margin-top: .2rem; font-size: .75rem; }
+
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: relative; flex-direction: row; align-items: center; justify-content: space-between; padding: 1rem; border-bottom: 1px solid var(--border); border-right: none; }
+      .logo { margin-bottom: 0; }
+      .sidebar nav { flex-direction: row; gap: .5rem; overflow-x: auto; }
+      .main-content { padding: 2rem 1rem; }
+      h1#hello { font-size: 1.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <a href="index.html" class="logo">ContentLab</a>
+    <nav>
+      <button class="active tab-btn" data-tab="bookings">📋 Мои заявки</button>
+      <button class="tab-btn" data-tab="reviews">⭐ Мои отзывы</button>
+      <button class="tab-btn" data-tab="profile">👤 Профиль</button>
+      <a href="booking.html" style="margin-top: 1rem; color: var(--accent);">+ Новая заявка</a>
+      <a href="#" id="logoutBtn" style="margin-top: auto;">Выйти</a>
+    </nav>
+  </aside>
+
+  <!-- Колокольчик -->
+  <button class="notif-bell" id="notifBell" title="Уведомления">
+    🔔<span class="notif-badge" id="notifBadge">0</span>
+  </button>
+  <div class="notif-dropdown" id="notifDropdown">
+    <h4 style="margin:0 0 .8rem; font-weight:800;">Уведомления</h4>
+    <div id="notifList"></div>
+  </div>
+
+  <main class="main-content">
+    <h1 id="hello"></h1>
+    
+    <section id="tab-bookings">
+      <div id="bookingsList" class="grid-3"></div>
+    </section>
+
+    <section id="tab-reviews" style="display:none;">
+      <div id="reviewsList" class="grid-3"></div>
+    </section>
+
+    <section id="tab-profile" style="display:none;">
+      <form id="profileForm" class="profile-form" novalidate>
+        <label>ФИО <input name="fullName" readonly></label>
+        <label>Логин <input name="login" readonly></label>
+        <label>Телефон <input name="phone" placeholder="+7(999)123-45-67"></label>
+        <label>Email <input name="email" type="email"></label>
+        
+        <div style="border-top: 1px solid var(--border); margin: 2rem 0 1.5rem;"></div>
+        
+        <label>Новый пароль <input name="newPassword" type="password" placeholder="Оставьте пустым, если не меняете"></label>
+        <label>Повторите пароль <input name="confirmPassword" type="password"></label>
+        
+        <button class="btn btn-primary" type="submit" style="width: 100%;">Сохранить изменения</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Модалка отзыва -->
+  <dialog id="reviewDialog" class="modal">
+    <form method="dialog" id="reviewForm">
+      <h2 id="reviewTitle">Оставить отзыв</h2>
+      <label>Оценка 
+        <select name="rating">
+          <option value="5">5 — отлично</option>
+          <option value="4">4 — хорошо</option>
+          <option value="3">3 — нормально</option>
+          <option value="2">2 — плохо</option>
+          <option value="1">1 — ужасно</option>
+        </select>
+      </label>
+      <label>Комментарий <textarea name="comment" rows="4" maxlength="1000"></textarea></label>
+      <div class="modal-actions">
+        <button value="cancel" class="btn">Отмена</button>
+        <button value="save" class="btn btn-primary">Отправить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Модалка переноса -->
+  <dialog id="rescheduleDialog" class="modal">
+    <form method="dialog" id="rescheduleForm">
+      <h2>Перенести заявку</h2>
+      <p style="color:var(--text-muted); font-size:.9rem;">Перенос возможен не позднее чем за 24 часа до съёмки.</p>
+      <label>Новая дата и время
+        <input type="datetime-local" name="newDateStart" required>
+      </label>
+      <div class="modal-actions">
+        <button value="cancel" class="btn">Отмена</button>
+        <button value="save" class="btn btn-primary">Перенести</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    let user = null;
+    let currentBookingId = null;
+    let rescheduleBookingId = null;
+
+    async function init() {
+      try {
+        user = await API.get('/auth/me');
+        if (!user || user.role !== 'user') {
+          location.href = 'login.html';
+          return;
+        }
+        document.getElementById('hello').textContent = 'Здравствуйте, ' + user.full_name;
+        renderProfile();
+        await renderBookings();
+        await renderReviews();
+        await updateNotifs();
+        setInterval(updateNotifs, 30000);
+      } catch (e) {
+        location.href = 'login.html';
+      }
+    }
+
+    // ---- Уведомления ----
+    async function updateNotifs() {
+      try {
+        const { count } = await API.get('/notifications/unread-count');
+        const badge = document.getElementById('notifBadge');
+        badge.textContent = count;
+        badge.style.display = count > 0 ? 'block' : 'none';
+      } catch (e) {}
+    }
+
+    document.getElementById('notifBell').onclick = async (e) => {
+      e.stopPropagation();
+      const dd = document.getElementById('notifDropdown');
+      const open = dd.style.display === 'block';
+      dd.style.display = open ? 'none' : 'block';
+      if (!open) {
+        try {
+          const list = await API.get('/notifications');
+          document.getElementById('notifList').innerHTML = list.length
+            ? list.map(n => `<div class="notif-item">${escapeHTML(n.text)}<small>${new Date(n.created_at).toLocaleString('ru-RU')}</small></div>`).join('')
+            : '<p style="color:var(--text-muted); font-size:.9rem;">Нет уведомлений</p>';
+          await API.post('/notifications/read-all');
+          document.getElementById('notifBadge').style.display = 'none';
+        } catch (e) {}
+      }
+    };
+
+    document.addEventListener('click', e => {
+      const dd = document.getElementById('notifDropdown');
+      if (dd && !dd.contains(e.target) && e.target.id !== 'notifBell' && !e.target.closest('#notifBell')) {
+        dd.style.display = 'none';
+      }
+    });
+
+    // ---- Вкладки ----
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); 
+        btn.classList.add('active');
+        ['bookings','reviews','profile'].forEach(t => document.getElementById('tab-' + t).style.display = t === btn.dataset.tab ? '' : 'none');
+      };
+    });
+
+    document.getElementById('logoutBtn').onclick = async (e) => {
+      e.preventDefault();
+      await API.post('/auth/logout');
+      location.href = 'login.html';
+    };
+
+    // ---- Заявки ----
+    async function renderBookings() {
+      const all = await API.get('/bookings/my');
+      const box = document.getElementById('bookingsList');
+      
+      if (!all.length) { box.innerHTML = '<p style="color:var(--text-muted);">Пока нет заявок. <a href="booking.html" style="color:var(--accent);">Создать первую</a></p>'; return; }
+      
+      let myReviews = [];
+      try { myReviews = await API.get('/reviews/my'); } catch(e) {}
+      
+      box.innerHTML = all.map(b => {
+        const date = new Date(b.date_start).toLocaleString('ru-RU');
+        const statusClass = { 'Новая': 'status-new', 'Съемка назначена': 'status-ok', 'Завершено': 'status-done', 'Отменено': 'status-cancel' }[b.status] || '';
+        const canCancel = b.status === 'Новая'; 
+        const rev = myReviews.find(r => r.booking_id == b.id);
+        const canReview = b.status === 'Завершено' && !rev;
+        const canReschedule = b.status === 'Новая' && (new Date(b.date_start) - new Date() > 24 * 3600 * 1000);
+        
+        return `<article class="card">
+          <h3>${escapeHTML(b.hall_name || '')}</h3>
+          <p>${escapeHTML(date)} · ${b.duration_hours} ч.</p>
+          <p>Оплата: ${escapeHTML(b.payment)} · <b>${b.total_price} ₽</b></p>
+          <span class="status ${statusClass}">${escapeHTML(b.status)}</span>
+          ${rev ? `<div class="review-box"><b>Ваш отзыв:</b> ${'★'.repeat(rev.rating)}<br>${escapeHTML(rev.comment || '')}</div>` : ''}
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem;">
+            ${canReschedule ? `<button class="btn btn-sm" data-reschedule="${b.id}" data-date="${b.date_start}">Перенести</button>` : ''}
+            ${canCancel ? `<button class="btn btn-sm" data-cancel="${b.id}">Отменить</button>` : ''}
+            ${canReview ? `<button class="btn btn-primary btn-sm" data-review="${b.id}">Оставить отзыв</button>` : ''}
+          </div>
+        </article>`;
+      }).join('');
+
+      box.querySelectorAll('[data-cancel]').forEach(btn => {
+        btn.onclick = async () => {
+          await API.post(`/bookings/${btn.dataset.cancel}/cancel`);
+          showToast('Заявка отменена', 'success');
+          await renderBookings();
+        };
+      });
+
+      box.querySelectorAll('[data-review]').forEach(btn => {
+        btn.onclick = () => {
+          currentBookingId = btn.dataset.review;
+          document.getElementById('reviewTitle').textContent = 'Оставить отзыв';
+          document.getElementById('reviewForm').reset();
+          document.getElementById('reviewDialog').showModal();
+        };
+      });
+
+      box.querySelectorAll('[data-reschedule]').forEach(btn => {
+        btn.onclick = () => {
+          rescheduleBookingId = btn.dataset.reschedule;
+          const inp = document.getElementById('rescheduleForm').elements.newDateStart;
+          inp.value = btn.dataset.date.slice(0, 16);
+          document.getElementById('rescheduleDialog').showModal();
+        };
+      });
+    }
+
+    // ---- Отзывы ----
+    async function renderReviews() {
+      const all = await API.get('/reviews/my');
+      const box = document.getElementById('reviewsList');
+      if (!all.length) { box.innerHTML = '<p style="color:var(--text-muted);">У вас пока нет отзывов.</p>'; return; }
+      box.innerHTML = all.map(r => `
+        <article class="card">
+          <h3>${escapeHTML(r.hall_name || '—')}</h3>
+          <p style="color:#f1c40f; font-size:1.2rem;">${'★'.repeat(r.rating)}</p>
+          <p>${escapeHTML(r.comment || '')}</p>
+        </article>
+      `).join('');
+    }
+
+    document.getElementById('reviewForm').addEventListener('submit', async e => {
+      e.preventDefault(); 
+      const dlg = document.getElementById('reviewDialog'); 
+      if (e.submitter?.value === 'cancel') { dlg.close(); return; }
+      const f = e.target;
+      try {
+        await API.post('/reviews', {
+          bookingId: currentBookingId,
+          rating: +f.elements.rating.value,
+          comment: f.elements.comment.value.trim()
+        });
+        dlg.close(); f.reset();
+        await renderReviews(); await renderBookings();
+        showToast('Отзыв отправлен на модерацию', 'success');
+      } catch (ex) {
+        showToast(ex.message, 'error');
+      }
+    });
+
+    // ---- Перенос ----
+    document.getElementById('rescheduleForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const dlg = document.getElementById('rescheduleDialog');
+      if (e.submitter?.value === 'cancel') { dlg.close(); return; }
+      const newDateStart = e.target.elements.newDateStart.value;
+      try {
+        await API.post(`/bookings/${rescheduleBookingId}/reschedule`, { dateStart: newDateStart });
+        dlg.close();
+        showToast('Заявка перенесена', 'success');
+        await renderBookings();
+      } catch (ex) {
+        showToast(ex.message, 'error');
+      }
+    });
+
+    // ---- Профиль ----
+    function renderProfile() {
+      const f = document.getElementById('profileForm');
+      f.elements.fullName.value = user.full_name || ''; 
+      f.elements.login.value = user.login || ''; 
+      f.elements.phone.value = user.phone || ''; 
+      f.elements.email.value = user.email || '';
+    }
+
+    document.getElementById('profileForm').addEventListener('submit', async e => {
+      e.preventDefault(); 
+      const f = e.target; 
+      const phone = f.elements.phone.value.trim(); 
+      const email = f.elements.email.value.trim(); 
+      const newPassword = f.elements.newPassword.value; 
+      const confirmPassword = f.elements.confirmPassword.value;
+      
+      if (newPassword && newPassword !== confirmPassword) return showToast('Пароли не совпадают', 'error');
+      
+      try {
+        await API.post('/profile/update', { phone, email, newPassword });
+        showToast('Профиль обновлён', 'success'); 
+        f.reset(); renderProfile();
+      } catch (ex) {
+        showToast(ex.message, 'error');
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>

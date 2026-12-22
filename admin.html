@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Админ-панель — ContentLab</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root { --bg: #0a0a0c; --surface: #121216; --border: rgba(255,255,255,.07); --text: #f0f0f5; --text-muted: #86868b; --accent: #e63946; --radius: 20px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); color-scheme: dark; }
+    a { color: inherit; text-decoration: none; }
+
+    .top-nav { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 4vw; border-bottom: 1px solid var(--border); }
+    .logo { font-weight: 900; font-size: 1.2rem; letter-spacing: -1px; text-transform: uppercase; }
+    .top-nav a { color: var(--text-muted); font-size: .9rem; transition: .2s;}
+    .top-nav a:hover { color: var(--text); }
+
+    .dashboard { padding: 3rem 4vw; max-width: 1400px; margin: 0 auto; }
+    h1 { font-size: 2.5rem; font-weight: 900; letter-spacing: -1px; margin: 0 0 2rem; }
+    h2 { font-size: 1.4rem; font-weight: 800; margin: 3rem 0 1.5rem; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+    .kpi { background: var(--surface); padding: 2rem; border-radius: var(--radius); border: 1px solid var(--border); display: flex; flex-direction: column; gap: .5rem; }
+    .kpi span { font-size: 3rem; font-weight: 900; letter-spacing: -2px; line-height: 1; }
+    .kpi small { color: var(--text-muted); font-size: .85rem; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; }
+
+    .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 2rem; }
+    .chart-card { background: var(--surface); padding: 2rem; border-radius: var(--radius); border: 1px solid var(--border); height: 360px; }
+
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; padding: 1.2rem 1.5rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+    td { padding: 1.2rem 1.5rem; border-bottom: 1px solid var(--border); font-size: .9rem; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,.02); }
+    .statusSelect, .input-small { padding: .5rem .8rem; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 8px; font-family: inherit; }
+    .statusSelect:focus, .input-small:focus { outline: none; border-color: var(--accent); }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 2rem; }
+    .card h3 { margin: 0 0 .5rem; font-size: 1.2rem; }
+    .card p { margin: .2rem 0; color: var(--text-muted); font-size: .9rem; }
+    .card p b { color: var(--text); }
+
+    .btn { padding: .6rem 1.2rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; transition: .2s; font-family: inherit;}
+    .btn:hover { background: rgba(255,255,255,.05); }
+    .btn-primary { background: var(--accent); color: #fff; border: none; }
+    .btn-primary:hover { background: #ff4d5e; }
+    .btn-sm { padding: .4rem .9rem; font-size: .8rem; }
+
+    .form-row { display: flex; gap: .8rem; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+    .form-row input, .form-row select { padding: .6rem .9rem; background: #000; border: 1px solid var(--border); color: #fff; border-radius: 8px; font-family: inherit; }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .charts { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .dashboard { padding: 2rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-nav">
+    <a href="index.html" class="logo">ContentLab Admin</a>
+    <nav><a href="#" id="logoutBtn">Выйти</a></nav>
+  </header>
+
+  <main class="dashboard">
+    <div class="tabs" style="display:flex;gap:.5rem;margin-bottom:1.5rem;flex-wrap:wrap;">
+      <button class="btn tab-btn btn-primary" data-tab="dashboard">Дашборд</button>
+      <button class="btn tab-btn" data-tab="bookings">Заявки</button>
+      <button class="btn tab-btn" data-tab="halls">Залы</button>
+      <button class="btn tab-btn" data-tab="services">Услуги</button>
+      <button class="btn tab-btn" data-tab="promos">Промокоды</button>
+      <button class="btn tab-btn" data-tab="reviews">Отзывы</button>
+    </div>
+
+    <section id="tab-dashboard">
+      <h1>Дашборд</h1>
+      <section class="kpi-grid">
+        <div class="kpi"><span id="kpiTotal">0</span><small>Всего заявок</small></div>
+        <div class="kpi"><span id="kpiNew">0</span><small>Новых</small></div>
+        <div class="kpi"><span id="kpiLoad">0%</span><small>Загруженность</small></div>
+        <div class="kpi"><span id="kpiRevenue" style="font-size:2rem; margin-top:.3rem;">0 ₽</span><small>Выручка</small></div>
+      </section>
+      <section class="charts">
+        <div class="chart-card"><canvas id="hallChart"></canvas></div>
+        <div class="chart-card"><canvas id="dayChart"></canvas></div>
+      </section>
+    </section>
+
+    <section id="tab-bookings" style="display:none;">
+      <h1>Журнал заявок</h1>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ФИО</th><th>Зал</th><th>Дата</th><th>Сумма</th><th>Статус</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-halls" style="display:none;">
+      <h1>Управление залами</h1>
+      <div class="form-row">
+        <input type="text" id="hallName" placeholder="Название">
+        <input type="text" id="hallDesc" placeholder="Описание">
+        <input type="number" id="hallPrice" placeholder="Цена/час">
+        <button class="btn btn-primary" id="addHallBtn">Добавить зал</button>
+      </div>
+      <div id="hallsList" class="grid-3"></div>
+    </section>
+
+    <section id="tab-services" style="display:none;">
+      <h1>Управление услугами</h1>
+      <div class="form-row">
+        <input type="text" id="svcName" placeholder="Название услуги">
+        <input type="number" id="svcPrice" placeholder="Цена">
+        <button class="btn btn-primary" id="addSvcBtn">Добавить услугу</button>
+      </div>
+      <div id="servicesList" class="grid-3"></div>
+    </section>
+
+    <section id="tab-promos" style="display:none;">
+      <h1>Промокоды</h1>
+      <div class="form-row">
+        <input type="text" id="promoCode" placeholder="Код (START10)">
+        <select id="promoType"><option value="percent">%</option><option value="fixed">₽</option></select>
+        <input type="number" id="promoValue" placeholder="Скидка">
+        <input type="date" id="promoUntil">
+        <button class="btn btn-primary" id="addPromoBtn">Добавить</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Код</th><th>Тип</th><th>Скидка</th><th>Действует до</th><th>Использован</th><th></th></tr></thead>
+          <tbody id="promosTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-reviews" style="display:none;">
+      <h1>Модерация отзывов</h1>
+      <div id="reviewsList" class="grid-3"></div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    let admin = null;
+    let hallChart, dayChart;
+    let allBookings = [], allReviews = [], allHalls = [], allServices = [];
+
+    async function init() {
+      try {
+        admin = await API.get('/auth/me');
+        if (!admin || admin.role !== 'admin') { location.href = 'login.html'; return; }
+        await loadData();
+      } catch (e) { location.href = 'login.html'; }
+    }
+
+    async function loadData() {
+      try {
+        allBookings = await API.get('/admin/bookings');
+        allReviews = await API.get('/reviews');
+        allHalls = await API.get('/halls');
+        allServices = await API.get('/services');
+        updateKPI(); updateCharts(); renderTable(); renderReviews(); renderServices(); renderPromos();
+        await renderHalls();
+      } catch (e) { showToast('Ошибка: ' + e.message, 'error'); }
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('btn-primary'));
+        btn.classList.add('btn-primary');
+        ['dashboard','bookings','halls','services','promos','reviews'].forEach(t => document.getElementById('tab-' + t).style.display = t === btn.dataset.tab ? '' : 'none');
+        if (btn.dataset.tab === 'dashboard') { updateKPI(); updateCharts(); }
+        if (btn.dataset.tab === 'promos') renderPromos();
+        if (btn.dataset.tab === 'halls') renderHalls();
+      };
+    });
+
+    function updateKPI() {
+      document.getElementById('kpiTotal').textContent = allBookings.length;
+      document.getElementById('kpiNew').textContent = allBookings.filter(b => b.status === 'Новая').length;
+      const occupied = allBookings.filter(b => b.status !== 'Отменено').reduce((s, b) => s + (b.duration_hours || 1), 0);
+      document.getElementById('kpiLoad').textContent = Math.min(100, Math.round(occupied / (Math.max(1, allHalls.length) * 13 * 30) * 100)) + '%';
+      const rev = allBookings.filter(b => b.status === 'Завершено').reduce((s, b) => s + (+b.total_price), 0);
+      document.getElementById('kpiRevenue').textContent = rev.toLocaleString('ru-RU') + ' ₽';
+    }
+
+    function updateCharts() {
+      const hallCounts = {};
+      allBookings.forEach(b => { hallCounts[b.hall_name] = (hallCounts[b.hall_name] || 0) + 1; });
+      const hallLabels = Object.keys(hallCounts);
+      const hallData = Object.values(hallCounts);
+      const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+      const dayCounts = [0,0,0,0,0,0,0];
+      allBookings.forEach(b => { const idx = (new Date(b.created_at).getDay() + 6) % 7; dayCounts[idx]++; });
+      hallChart?.destroy(); dayChart?.destroy();
+      hallChart = new Chart(document.getElementById('hallChart'), {
+        type: 'doughnut',
+        data: { labels: hallLabels, datasets: [{ data: hallData, backgroundColor: ['#e63946','#f4a261','#2a9d8f'] }] },
+        options: { plugins: { legend: { position: 'bottom', labels: { color: '#86868b' } } } }
+      });
+      dayChart = new Chart(document.getElementById('dayChart'), {
+        type: 'line',
+        data: { labels: days, datasets: [{ label: 'Заявки', data: dayCounts, borderColor: '#e63946', backgroundColor: 'rgba(230,57,70,.1)', fill: true }] },
+        options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#86868b' }, grid: { color: 'rgba(255,255,255,.05)' } }, y: { ticks: { color: '#86868b' }, grid: { color: 'rgba(255,255,255,.05)' } } } }
+      });
+    }
+
+    function renderTable() {
+      document.getElementById('tbody').innerHTML = allBookings.map(b => `
+        <tr>
+          <td>${escapeHTML(b.user_name || '—')}</td>
+          <td>${escapeHTML(b.hall_name)}</td>
+          <td>${new Date(b.date_start).toLocaleString('ru-RU')}</td>
+          <td>${b.total_price} ₽</td>
+          <td>
+            <select data-id="${b.id}" class="statusSelect">
+              ${['Новая','Съемка назначена','Завершено','Отменено'].map(s => `<option ${s === b.status ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </td>
+        </tr>
+      `).join('');
+      document.querySelectorAll('.statusSelect').forEach(sel => {
+        sel.onchange = async () => {
+          await API.post(`/bookings/${sel.dataset.id}/status`, { status: sel.value });
+          showToast('Статус обновлён', 'success');
+          await loadData();
+        };
+      });
+    }
+
+    async function renderHalls() {
+      const box = document.getElementById('hallsList');
+      box.innerHTML = '';
+      for (const h of allHalls) {
+        let photos = [];
+        try { photos = await API.get(`/halls/${h.id}/photos`); } catch(e) {}
+        const photosHtml = photos.map(p => `
+          <div style="position:relative;display:inline-block;margin:4px;">
+            <img src="${p.file_path}" style="width:80px;height:60px;object-fit:cover;border-radius:8px;border:1px solid var(--border);">
+            <button data-del-photo="${p.id}" style="position:absolute;top:-6px;right:-6px;background:var(--accent);color:#fff;border:none;border-radius:50%;width:20px;height:20px;cursor:pointer;font-size:12px;">×</button>
+          </div>
+        `).join('');
+
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <h3>${escapeHTML(h.name)}</h3>
+          <p>${h.base_price} ₽/час</p>
+          <p>${escapeHTML(h.description || '')}</p>
+          <div style="margin-top:.8rem;display:flex;flex-wrap:wrap;">${photosHtml || '<span style="color:var(--text-muted);font-size:.8rem;">Нет фото</span>'}</div>
+          <div style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap;">
+            <input type="file" accept="image/*" data-upload-hall="${h.id}" style="font-size:.8rem;">
+            <button class="btn btn-sm" data-del-hall="${h.id}">Удалить зал</button>
+          </div>
+        `;
+        box.appendChild(card);
+      }
+
+      box.querySelectorAll('[data-del-hall]').forEach(btn => btn.onclick = async () => {
+        try {
+          await API.delete(`/halls/${btn.dataset.delHall}`);
+          showToast('Зал удалён', 'success');
+          await loadData();
+        } catch (e) { showToast(e.message, 'error'); }
+      });
+
+      box.querySelectorAll('[data-del-photo]').forEach(btn => btn.onclick = async () => {
+        try {
+          await API.delete(`/photos/${btn.dataset.delPhoto}`);
+          showToast('Фото удалено', 'success');
+          await renderHalls();
+        } catch (e) { showToast(e.message, 'error'); }
+      });
+
+      box.querySelectorAll('[data-upload-hall]').forEach(inp => inp.onchange = async () => {
+        const file = inp.files[0];
+        if (!file) return;
+        const formData = new FormData();
+        formData.append('photo', file);
+        try {
+          const res = await fetch(`/contentlab/api/halls/${inp.dataset.uploadHall}/photos`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            body: formData
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Ошибка загрузки');
+          showToast('Фото загружено', 'success');
+          await renderHalls();
+        } catch (e) { showToast(e.message, 'error'); }
+      });
+    }
+
+    document.getElementById('addHallBtn').onclick = async () => {
+      const name = document.getElementById('hallName').value.trim();
+      const desc = document.getElementById('hallDesc').value.trim();
+      const price = +document.getElementById('hallPrice').value;
+      if (!name || !price) return showToast('Заполните название и цену', 'error');
+      try {
+        await API.post('/halls', { name, description: desc, basePrice: price });
+        document.getElementById('hallName').value = '';
+        document.getElementById('hallDesc').value = '';
+        document.getElementById('hallPrice').value = '';
+        showToast('Зал добавлен', 'success');
+        await loadData();
+      } catch (e) { showToast(e.message, 'error'); }
+    };
+
+    function renderServices() {
+      document.getElementById('servicesList').innerHTML = allServices.map(s => `
+        <article class="card">
+          <h3>${escapeHTML(s.name)}</h3>
+          <p>${s.price} ₽</p>
+          <div style="margin-top:1rem;display:flex;gap:.5rem;">
+            <button class="btn btn-sm" data-del-svc="${s.id}">Удалить</button>
+          </div>
+        </article>
+      `).join('');
+      document.querySelectorAll('[data-del-svc]').forEach(btn => btn.onclick = async () => {
+        try {
+          await API.delete(`/services/${btn.dataset.delSvc}`);
+          showToast('Услуга удалена', 'success');
+          await loadData();
+        } catch (e) { showToast(e.message, 'error'); }
+      });
+    }
+
+    document.getElementById('addSvcBtn').onclick = async () => {
+      const name = document.getElementById('svcName').value.trim();
+      const price = +document.getElementById('svcPrice').value;
+      if (!name) return showToast('Введите название', 'error');
+      try {
+        await API.post('/services', { name, price });
+        document.getElementById('svcName').value = '';
+        document.getElementById('svcPrice').value = '';
+        showToast('Услуга добавлена', 'success');
+        await loadData();
+      } catch (e) { showToast(e.message, 'error'); }
+    };
+
+    async function renderPromos() {
+      try {
+        const promos = await API.get('/promocodes');
+        document.getElementById('promosTbody').innerHTML = promos.map(p => `
+          <tr>
+            <td>${escapeHTML(p.code)}</td>
+            <td>${p.discount_type === 'percent' ? '%' : '₽'}</td>
+            <td>${p.discount_value}</td>
+            <td>${p.valid_until || '—'}</td>
+            <td>${p.used_count}/${p.usage_limit}</td>
+            <td><button class="btn btn-sm" data-del-promo="${p.id}">Удалить</button></td>
+          </tr>
+        `).join('');
+        document.querySelectorAll('[data-del-promo]').forEach(btn => btn.onclick = async () => {
+          try {
+            await API.delete(`/promocodes/${btn.dataset.delPromo}`);
+            showToast('Промокод удалён', 'success');
+            await renderPromos();
+          } catch (e) { showToast(e.message, 'error'); }
+        });
+      } catch (e) {}
+    }
+
+    document.getElementById('addPromoBtn').onclick = async () => {
+      const code = document.getElementById('promoCode').value.trim();
+      const type = document.getElementById('promoType').value;
+      const value = +document.getElementById('promoValue').value;
+      const until = document.getElementById('promoUntil').value || null;
+      if (!code || !value) return showToast('Заполните код и скидку', 'error');
+      try {
+        await API.post('/promocodes', { code, discount_type: type, discount_value: value, valid_until: until, usage_limit: 100 });
+        document.getElementById('promoCode').value = '';
+        document.getElementById('promoValue').value = '';
+        showToast('Промокод добавлен', 'success');
+        await renderPromos();
+      } catch (e) { showToast(e.message, 'error'); }
+    };
+
+    function renderReviews() {
+      const box = document.getElementById('reviewsList');
+      if (!allReviews.length) { box.innerHTML = '<p style="color:var(--text-muted);">Отзывов пока нет.</p>'; return; }
+      box.innerHTML = allReviews.map(r => {
+        const statusColor = r.status === 'approved' ? '#2ecc71' : r.status === 'hidden' ? '#e63946' : '#f1c40f';
+        const statusText = r.status === 'approved' ? 'Опубликован' : r.status === 'hidden' ? 'Скрыт' : 'На модерации';
+        return `<article class="card">
+          <h3>${escapeHTML(r.user_name || '—')}</h3>
+          <p style="color:#f1c40f;">${'★'.repeat(r.rating)}</p>
+          <p>${escapeHTML(r.comment || '')}</p>
+          <p style="color:${statusColor}; font-weight:bold; margin-top:.5rem;">${statusText}</p>
+          <div style="display:flex;gap:.5rem;margin-top:1rem;">
+            <button class="btn btn-primary btn-sm" data-approve="${r.id}">Одобрить</button>
+            <button class="btn btn-sm" data-hide="${r.id}">Скрыть</button>
+          </div>
+        </article>`;
+      }).join('');
+      document.querySelectorAll('[data-approve]').forEach(btn => btn.onclick = async () => {
+        await API.post(`/reviews/${btn.dataset.approve}/status`, { status: 'approved' });
+        showToast('Отзыв одобрен', 'success');
+        await loadData();
+      });
+      document.querySelectorAll('[data-hide]').forEach(btn => btn.onclick = async () => {
+        await API.post(`/reviews/${btn.dataset.hide}/status`, { status: 'hidden' });
+        showToast('Отзыв скрыт', 'success');
+        await loadData();
+      });
+    }
+
+    document.getElementById('logoutBtn').onclick = async (e) => {
+      e.preventDefault();
+      await API.post('/auth/logout');
+      location.href = 'login.html';
+    };
+
+    init();
+  </script>
+</body>
+</html>

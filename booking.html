@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Новая заявка — ContentLab</title>
+  <style>
+    :root { --bg: #0a0a0c; --surface: #121216; --border: rgba(255,255,255,.07); --text: #f0f0f5; --text-muted: #86868b; --accent: #e63946; --radius: 24px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Inter', sans-serif; background: radial-gradient(800px 500px at 50% -10%, rgba(230,57,70,.15), transparent 70%), var(--bg); color: var(--text); min-height: 100vh; color-scheme: dark; }
+    a { color: inherit; text-decoration: none; }
+
+    .top-bar { width: 100%; padding: 1.5rem 5vw; display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-weight: 900; font-size: 1.2rem; letter-spacing: -1px; text-transform: uppercase; }
+    .top-bar nav a { color: var(--text-muted); font-size: .9rem; margin-left: 1.5rem; transition: .2s;}
+    .top-bar nav a:hover { color: var(--text); }
+
+    .container { max-width: 1000px; margin: 0 auto; padding: 2rem 1rem 5rem; }
+    h1 { font-size: 2.5rem; font-weight: 900; letter-spacing: -1px; margin: 0 0 2rem; }
+    
+    .layout { display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; align-items: start; }
+    @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+
+    .card-form { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 2.5rem; }
+    .card-form label { display: block; margin-bottom: 1.5rem; font-size: .85rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+    .card-form input, .card-form select { width: 100% !important; margin-top: .6rem !important; padding: 1rem !important; background: #000 !important; border: 1px solid var(--border) !important; color: #fff !important; border-radius: 12px !important; font-family: inherit !important; font-size: 1rem !important; }
+    .card-form input:focus, .card-form select:focus { outline: none !important; border-color: var(--accent) !important; box-shadow: 0 0 0 2px rgba(230,57,70,.3) !important; }
+    .card-form select option { background: var(--surface) !important; color: var(--text) !important; }
+    .card-form fieldset { border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.5rem; margin: 0 0 1.5rem; }
+    .card-form legend { color: var(--text-muted); font-size: .85rem; padding: 0 .5rem; }
+    .radio-row { display: flex; align-items: center; gap: .8rem; margin: .8rem 0; font-size: .95rem; cursor: pointer; }
+    .radio-row input { width: auto !important; margin: 0 !important; accent-color: var(--accent) !important; }
+    .error { display: block; color: var(--accent); font-size: .8rem; margin-top: .4rem; min-height: 1em; font-weight: 500; }
+    .hint { color: var(--text-muted); font-size: .8rem; display: block; margin-top: .4rem; }
+    
+    .btn-primary { width: 100%; padding: 1.1rem; background: var(--accent); color: #fff; font-weight: 700; font-size: 1rem; border: none; border-radius: 999px; cursor: pointer; transition: background .2s; }
+    .btn-primary:hover { background: #ff4d5e; }
+
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 1rem; }
+    .calendar-grid button { padding: 0.8rem 0; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; transition: .2s; font-weight: 600;}
+    .calendar-grid button:hover:not(:disabled) { background: rgba(255,255,255,.1); }
+    .calendar-grid button:disabled { opacity: 0.3; cursor: not-allowed; }
+    .calendar-grid button.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+    
+    .time-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 1.5rem; }
+    .time-slots button { padding: 0.7rem 0; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; transition: .2s; }
+    .time-slots button.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .time-slots button:disabled { opacity: 0.3; text-decoration: line-through; cursor: not-allowed; }
+
+    .total-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 2rem; position: sticky; top: 80px; }
+    .total-card h3 { margin: 0 0 1rem; font-size: 1.2rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+    .total-price { font-size: 2.5rem; font-weight: 900; color: var(--accent); margin-bottom: 1.5rem; line-height: 1; }
+    .breakdown { font-size: .9rem; color: var(--text-muted); margin-bottom: 1rem; line-height: 1.6; border-top: 1px solid var(--border); padding-top: 1rem; }
+    .breakdown p { margin: 0 0 .5rem; }
+
+    .sbp-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.9); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; z-index: 1000; }
+    .sbp-overlay.is-active { display: flex; }
+    .sbp-content { background: var(--surface); padding: 3rem; border-radius: var(--radius); text-align: center; border: 1px solid var(--border); max-width: 400px; }
+    .sbp-qr-img { width: 200px; height: 200px; background: #fff; border-radius: 12px; margin-bottom: 1.5rem; padding: 10px; display:flex; align-items:center; justify-content:center; color:#000; font-weight:bold; }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <a href="index.html" class="logo">ContentLab</a>
+    <nav>
+      <a href="cabinet.html">Личный кабинет</a>
+      <a href="#" id="logoutBtn">Выйти</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <h1>Оформить заявку</h1>
+    <div class="layout">
+      <form id="bookingForm" class="card-form" novalidate>
+        <label>Съемочный зал
+          <select name="hall" id="hallSelect" required><option value="">— выберите зал —</option></select>
+        </label>
+        
+        <div id="calendarContainer" style="display:none; margin-bottom: 1.5rem;">
+          <label style="margin-bottom:.5rem;">Дата съемки</label>
+          <div class="calendar-grid" id="calendarGrid"></div>
+          <label style="margin-bottom:.5rem; margin-top:1rem;">Время начала</label>
+          <div class="time-slots" id="timeSlots"></div>
+        </div>
+
+        <label>Продолжительность (часы)
+          <input type="number" name="duration" id="durationInput" min="1" max="12" value="1" required>
+        </label>
+
+        <label>Дополнительные опции
+          <select name="options" id="optionsSelect" multiple size="4"></select>
+          <span class="hint">Ctrl / Cmd для выбора нескольких</span>
+        </label>
+
+        <label>Промокод
+          <input type="text" id="promoInput" placeholder="Введите код (например, START10)" style="text-transform: uppercase;">
+          <small id="promoStatus" style="display:block; margin-top:.5rem; font-weight:600;"></small>
+        </label>
+
+        <fieldset>
+          <legend>Способ оплаты</legend>
+          <label class="radio-row"><input type="radio" name="payment" value="Очно" checked> Очно при посещении</label>
+          <label class="radio-row"><input type="radio" name="payment" value="СБП"> Перевод по СБП</label>
+        </fieldset>
+
+        <button type="submit" class="btn-primary">Отправить заявку</button>
+      </form>
+
+      <aside class="total-card">
+        <h3>Стоимость</h3>
+        <div class="total-price"><span id="totalPrice">0</span> ₽</div>
+        <div class="breakdown" id="priceBreakdown">
+          Выберите зал и время, чтобы увидеть расчет.
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="sbpOverlay" class="sbp-overlay">
+    <div class="sbp-content">
+      <div class="sbp-qr-img">QR CODE СБП</div>
+      <h3>Оплата по СБП</h3>
+      <p style="color:var(--text-muted); margin-bottom:1.5rem;">Отсканируйте QR-код в приложении банка.</p>
+      <button type="button" class="btn-primary" id="sbpCloseBtn" style="padding:.8rem 2rem;">Я оплатил</button>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    let halls = [];
+    let services = [];
+    let currentDate = new Date();
+    let selectedDateStr = null;
+    let selectedTimeStr = null;
+    let selectedHall = null;
+    let appliedPromo = null;
+    let occupiedSlots = [];
+
+    const hallSelect = document.getElementById('hallSelect');
+    const optionsSelect = document.getElementById('optionsSelect');
+
+    async function init() {
+      try {
+        halls = await API.get('/halls');
+        services = await API.get('/services');
+        
+        hallSelect.innerHTML = '<option value="">— выберите зал —</option>';
+        optionsSelect.innerHTML = '';
+        
+        halls.forEach(h => hallSelect.add(new Option(h.name, h.id)));
+        services.forEach(s => optionsSelect.add(new Option(`${s.name} (+${s.price}₽)`, s.id)));
+
+        const preset = new URLSearchParams(location.search).get('hall');
+        if (preset) {
+          const h = halls.find(x => x.id == preset || x.name == preset);
+          if (h) {
+            hallSelect.value = h.id;
+            selectedHall = h.id;
+            selectedDateStr = new Date().toISOString().slice(0, 10);
+            renderCalendar();
+            await loadOccupied();
+            renderTimeSlots();
+            calculatePrice();
+          }
+        }
+      } catch (e) {
+        console.error('Ошибка загрузки данных:', e);
+        showToast('Ошибка загрузки залов и услуг', 'error');
+      }
+    }
+
+    async function loadOccupied() {
+      if (!selectedHall || !selectedDateStr) return;
+      try {
+        occupiedSlots = await API.get(`/bookings/occupied?hallId=${selectedHall}&date=${selectedDateStr}`);
+      } catch (e) {
+        occupiedSlots = [];
+      }
+    }
+
+    function renderCalendar() {
+      if (!selectedHall) return;
+      document.getElementById('calendarContainer').style.display = 'block';
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+      
+      const year = currentDate.getFullYear(), month = currentDate.getMonth();
+      const firstDay = new Date(year, month, 1), lastDay = new Date(year, month + 1, 0);
+      
+      for (let i = 0; i < (firstDay.getDay() + 6) % 7; i++) grid.appendChild(document.createElement('div'));
+      
+      const todayStr = new Date().toISOString().slice(0, 10);
+      for (let d = 1; d <= lastDay.getDate(); d++) {
+        const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const btn = document.createElement('button'); 
+        btn.type = 'button'; btn.textContent = d;
+        
+        if (dateStr < todayStr) { 
+          btn.disabled = true; 
+        } else if (dateStr === selectedDateStr) {
+          btn.classList.add('selected'); 
+        }
+        
+        btn.onclick = async () => { 
+          selectedDateStr = dateStr; 
+          selectedTimeStr = null; 
+          renderCalendar(); 
+          await loadOccupied();
+          renderTimeSlots(); 
+          calculatePrice(); 
+        };
+        grid.appendChild(btn);
+      }
+    }
+
+    function renderTimeSlots() {
+      if (!selectedHall || !selectedDateStr) return;
+      const box = document.getElementById('timeSlots'); box.innerHTML = '';
+      
+      for (let h = 9; h <= 21; h++) {
+        const timeStr = String(h).padStart(2, '0') + ':00';
+        const slotStart = new Date(`${selectedDateStr}T${timeStr}:00`);
+        const slotEnd = new Date(slotStart.getTime() + 3600000);
+        
+        const isOccupied = occupiedSlots.some(o => {
+          const oStart = new Date(o.date_start);
+          const oEnd = new Date(o.date_end);
+          return slotStart < oEnd && slotEnd > oStart;
+        });
+        
+        const btn = document.createElement('button'); 
+        btn.type = 'button'; btn.textContent = timeStr;
+        
+        if (isOccupied) { 
+          btn.disabled = true; 
+        } else if (timeStr === selectedTimeStr) { 
+          btn.classList.add('selected'); 
+        }
+        
+        btn.onclick = () => { selectedTimeStr = timeStr; renderTimeSlots(); calculatePrice(); };
+        box.appendChild(btn);
+      }
+    }
+
+    document.getElementById('promoInput').addEventListener('input', e => {
+      const code = e.target.value.trim().toUpperCase(); 
+      const status = document.getElementById('promoStatus'); 
+      appliedPromo = null;
+      
+      if (!code) { status.textContent = ''; calculatePrice(); return; }
+      
+      if (code === 'START10') {
+        appliedPromo = { code: 'START10', type: 'percent', discount: 10 };
+        status.textContent = 'Применён: −10%'; 
+        status.style.color = '#2ecc71';
+      } else {
+        status.textContent = 'Промокод не найден'; 
+        status.style.color = 'var(--accent)';
+      }
+      calculatePrice();
+    });
+
+    function calculatePrice() {
+      const hall = halls.find(h => h.id == selectedHall);
+      const duration = +document.getElementById('durationInput').value || 1;
+      const selectedOptions = [...document.getElementById('optionsSelect').selectedOptions].map(o => +o.value);
+      
+      if (!hall) { 
+        document.getElementById('totalPrice').textContent = '0'; 
+        document.getElementById('priceBreakdown').innerHTML = 'Выберите зал и время, чтобы увидеть расчет.'; 
+        return; 
+      }
+      
+      const isWeekend = selectedDateStr && [0, 6].includes(new Date(selectedDateStr).getDay());
+      let base = hall.base_price * duration; 
+      if (isWeekend) base *= 1.2;
+      
+      let optionsPrice = 0; 
+      selectedOptions.forEach(id => { const s = services.find(x => x.id == id); if (s) optionsPrice += +s.price; });
+      
+      let subtotal = base + optionsPrice; 
+      let discount = 0;
+      
+      if (appliedPromo) {
+        discount = Math.round(subtotal * appliedPromo.discount / 100);
+      }
+      
+      const total = Math.max(0, subtotal - discount);
+      document.getElementById('totalPrice').textContent = Math.round(total);
+      
+      let breakdownHTML = `<p>Зал: ${hall.base_price} ₽ × ${duration} ч. ${isWeekend ? '(выходной +20%)' : ''}</p>`;
+      if (optionsPrice > 0) breakdownHTML += `<p>Опции: ${optionsPrice} ₽</p>`;
+      if (discount > 0) breakdownHTML += `<p style="color:#2ecc71;">Скидка: −${discount} ₽</p>`;
+      
+      document.getElementById('priceBreakdown').innerHTML = breakdownHTML;
+    }
+
+    hallSelect.addEventListener('change', async e => {
+      selectedHall = e.target.value;
+      if (selectedHall) { 
+        if (!selectedDateStr) selectedDateStr = new Date().toISOString().slice(0, 10); 
+        renderCalendar(); 
+        await loadOccupied();
+        renderTimeSlots(); 
+      } else {
+        document.getElementById('calendarContainer').style.display = 'none';
+      }
+      calculatePrice();
+    });
+    
+    document.getElementById('durationInput').addEventListener('input', () => { renderTimeSlots(); calculatePrice(); });
+    optionsSelect.addEventListener('change', calculatePrice);
+
+    const sbpOverlay = document.getElementById('sbpOverlay');
+    document.querySelectorAll('input[name="payment"]').forEach(radio => {
+      radio.addEventListener('change', (e) => {
+        if (e.target.value === 'СБП') sbpOverlay.classList.add('is-active');
+        else sbpOverlay.classList.remove('is-active');
+      });
+    });
+    document.getElementById('sbpCloseBtn').addEventListener('click', () => sbpOverlay.classList.remove('is-active'));
+
+    document.getElementById('bookingForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!selectedHall) return showToast('Выберите зал', 'error');
+      if (!selectedDateStr || !selectedTimeStr) return showToast('Выберите дату и время', 'error');
+      
+      const duration = +document.getElementById('durationInput').value;
+      const startHour = +selectedTimeStr.slice(0, 2);
+      if (startHour + duration > 22) return showToast('Съёмка должна заканчиваться не позднее 22:00', 'error');
+      
+      try {
+        await API.post('/bookings', {
+          hallId: +selectedHall,
+          dateStart: `${selectedDateStr}T${selectedTimeStr}`,
+          duration,
+          options: [...document.getElementById('optionsSelect').selectedOptions].map(o => +o.value),
+          promoCode: appliedPromo ? appliedPromo.code : null,
+          payment: document.querySelector('input[name="payment"]:checked')?.value || 'Очно'
+        });
+        showToast('Заявка отправлена!', 'success');
+        setTimeout(() => { location.href = 'cabinet.html'; }, 1500);
+      } catch (ex) {
+        showToast(ex.message || 'Ошибка при создании заявки', 'error');
+      }
+    });
+
+    document.getElementById('logoutBtn').onclick = async (e) => {
+      e.preventDefault();
+      await API.post('/auth/logout');
+      location.href = 'login.html';
+    };
+
+    init();
+  </script>
+</body>
+</html>

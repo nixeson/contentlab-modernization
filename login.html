@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход — ContentLab</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    :root { --bg: #0a0a0c; --surface: #121216; --border: rgba(255,255,255,.15); --text: #f0f0f5; --text-muted: #9aa0aa; --accent: #e63946; --radius: 24px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Inter', sans-serif; min-height: 100vh; display: flex; background: var(--bg); color: var(--text); color-scheme: dark; }
+    a { color: inherit; text-decoration: none; }
+
+    .split-layout { display: flex; width: 100%; min-height: 100vh; }
+    .visual-side {
+      flex: 1; background: linear-gradient(135deg, rgba(230,57,70,.2), transparent), url('images/photo_2026-12-04_08-51-24.jpg') center/cover;
+      display: flex; align-items: flex-end; padding: 4rem;
+    }
+    .visual-side h2 { font-size: 3rem; font-weight: 900; letter-spacing: -1px; margin: 0; max-width: 400px; line-height: 1.1; text-shadow: 0 5px 20px rgba(0,0,0,.5); color: #fff; }
+
+    .form-side {
+      flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
+      padding: 4rem 2rem; background: var(--bg);
+    }
+    .auth-card { width: min(400px, 100%); background: var(--surface); border: 1px solid var(--border); padding: 3rem 2.5rem; border-radius: var(--radius); }
+    .auth-card h1 { font-size: 2rem; font-weight: 900; letter-spacing: -1px; margin: 0 0 2rem; color: var(--text); }
+    .auth-card label { display: block; margin-bottom: 1.5rem; font-size: .85rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+
+    .auth-card input { width: 100% !important; margin-top: .6rem !important; padding: 1rem !important; background: #000000 !important; border: 1px solid var(--border) !important; color: #ffffff !important; border-radius: 12px !important; font-family: inherit !important; font-size: 1rem !important; transition: border-color .2s !important; }
+    .auth-card input:focus { outline: none !important; border-color: var(--accent) !important; box-shadow: 0 0 0 2px rgba(230,57,70,.3) !important; }
+
+    .error { display: block; color: var(--accent); font-size: .8rem; margin-top: .4rem; min-height: 1em; font-weight: 500; }
+
+    .btn-primary { width: 100%; padding: 1.1rem; background: var(--accent); color: #fff; font-weight: 700; font-size: 1rem; border: none; border-radius: 999px; cursor: pointer; transition: background .2s, transform .1s; margin-top: 1rem; font-family: inherit; }
+    .btn-primary:hover { background: #ff4d5e; transform: translateY(-1px); }
+    .auth-switch { display: block; text-align: center; margin-top: 1.5rem; font-size: .9rem; color: var(--text-muted); transition: color .2s; }
+    .auth-switch:hover { color: var(--accent); }
+
+    @media (max-width: 800px) {
+      .split-layout { flex-direction: column; }
+      .visual-side { min-height: 250px; padding: 2rem; }
+      .visual-side h2 { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="split-layout">
+    <div class="visual-side">
+      <h2>Свет. Камера.<br>Твой кадр.</h2>
+    </div>
+    <div class="form-side">
+      <div class="auth-card">
+        <h1>Вход в систему</h1>
+        <form id="loginForm" novalidate>
+          <label>Логин
+            <input name="login" autocomplete="username">
+            <span class="error" data-for="login"></span>
+          </label>
+          <label>Пароль
+            <input name="password" type="password" autocomplete="current-password">
+            <span class="error" data-for="password"></span>
+          </label>
+          <button class="btn-primary" type="submit">Войти</button>
+          <a class="auth-switch" href="register.html">Еще не зарегистрированы? Регистрация</a>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    const form = document.getElementById('loginForm');
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      form.querySelectorAll('.error').forEach(x => x.textContent = '');
+      form.querySelectorAll('input').forEach(x => x.classList.remove('is-invalid'));
+
+      const login = form.elements.login.value.trim();
+      const password = form.elements.password.value;
+
+      if (!login) {
+        form.querySelector('.error[data-for="login"]').textContent = 'Введите логин';
+        return;
+      }
+      if (!password) {
+        form.querySelector('.error[data-for="password"]').textContent = 'Введите пароль';
+        return;
+      }
+
+      try {
+        const user = await API.post('/auth/login', { login, password });
+        location.href = user.role === 'admin' ? 'admin.html' : 'cabinet.html';
+      } catch (ex) {
+        form.querySelector('.error[data-for="login"]').textContent = ex.message;
+      }
+    });
+  </script>
+</body>
+</html>
